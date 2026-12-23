@@ -200,32 +200,61 @@ def create_table():
     """)
 
     # 5. Attendance Table
+    
+    # 5. Attendance Table - SAFE INITIALIZATION & MIGRATION
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usn TEXT NOT NULL,
+            session_id INTEGER DEFAULT NULL,
+            subject_code TEXT DEFAULT 'GENERAL',
+            date TEXT NOT NULL,
+            time TEXT NOT NULL,
+            status TEXT DEFAULT 'Present',
+            marked_by TEXT DEFAULT 'FACE_AI',
+            remarks TEXT DEFAULT NULL,
+            FOREIGN KEY (usn) REFERENCES students(usn),
+            FOREIGN KEY (session_id) REFERENCES sessions(id)
+        )
+    """)
+
+    # Check existing attendance columns
     cursor.execute("PRAGMA table_info(attendance)")
     att_cols = [col[1] for col in cursor.fetchall()]
+
+    # Add missing columns safely
     if "session_id" not in att_cols:
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS attendance_v3 (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                usn TEXT NOT NULL,
-                session_id INTEGER DEFAULT NULL,
-                subject_code TEXT DEFAULT 'GENERAL',
-                date TEXT NOT NULL,
-                time TEXT NOT NULL,
-                status TEXT DEFAULT 'Present',
-                marked_by TEXT DEFAULT 'FACE_AI',
-                remarks TEXT DEFAULT NULL,
-                FOREIGN KEY (usn) REFERENCES students(usn),
-                FOREIGN KEY (session_id) REFERENCES sessions(id)
-            )
-        """)
-        cursor.execute("""
-            INSERT INTO attendance_v3 (id, usn, date, time, status)
-            SELECT id, usn, date, time, status FROM attendance
-        """)
-        cursor.execute("DROP TABLE attendance")
-        cursor.execute("ALTER TABLE attendance_v3 RENAME TO attendance")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_att_usn_session ON attendance(usn, session_id)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_att_usn_date ON attendance(usn, date)")
+        cursor.execute(
+            "ALTER TABLE attendance ADD COLUMN session_id INTEGER DEFAULT NULL"
+        )
+
+    if "subject_code" not in att_cols:
+        cursor.execute(
+            "ALTER TABLE attendance ADD COLUMN subject_code TEXT DEFAULT 'GENERAL'"
+        )
+
+    if "marked_by" not in att_cols:
+        cursor.execute(
+            "ALTER TABLE attendance ADD COLUMN marked_by TEXT DEFAULT 'FACE_AI'"
+        )
+
+    if "remarks" not in att_cols:
+        cursor.execute(
+            "ALTER TABLE attendance ADD COLUMN remarks TEXT DEFAULT NULL"
+        )
+
+    # Create indexes
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_att_usn_session
+        ON attendance(usn, session_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_att_usn_date
+        ON attendance(usn, date)
+    """)
+
 
     # 6. Admin Users Table
     cursor.execute("""
