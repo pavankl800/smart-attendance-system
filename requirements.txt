@@ -1,0 +1,13 @@
+# Smart Face Recognition Attendance System - Dependencies
+# CPU-only friendly, local execution on Windows/macOS/Linux
+
+streamlit>=1.30.0
+streamlit-webrtc>=0.47.0
+opencv-python>=4.8.0
+numpy>=1.24.0,<2.0.0
+pandas>=2.0.0
+av>=10.0.0
+cryptography>=41.0.0
+plotly>=5.18.0
+openpyxl>=3.1.0
+qrcode>=7.4.2
